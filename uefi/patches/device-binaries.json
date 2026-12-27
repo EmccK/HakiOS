@@ -1,0 +1,254 @@
+{
+ "mu_silicium": "08427148f2f344615b0106922aefdfaea6f1269c",
+ "device_binaries": "f878f9911485d606060a08c098f25e8dd0de1324",
+ "mu_basecore": "b4c49a7fbd6172980d61960cb5a8eea5832b1fae",
+ "binaries": [
+  {
+   "file": "infiniti/QcomPkg/Drivers/ClockDxe/ClockDxe.efi",
+   "from": "Device-Binaries",
+   "sha256_before": "1184fa185ce78d545c8c45e323eb20dac50706e64d1c7f1d16107f7906f66242",
+   "sha256_after": "7577de4cf0872dd37147de6f923ffafeb565ef16d4b5180e749e2b823b69cac8",
+   "patches": [
+    {
+     "offset": "0x4360",
+     "old": "e003",
+     "new": "8000"
+    },
+    {
+     "offset": "0x43ac",
+     "old": "4003",
+     "new": "8000"
+    },
+    {
+     "offset": "0x23400",
+     "old": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+     "new": "2f736f632f636c6f636b2d636f6e74726f6c6c6572732f636c6f636b2d636f6e74726f6c6c65724031373630303030"
+    },
+    {
+     "offset": "0x23430",
+     "old": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+     "new": "2f736f632f636c6f636b2d636f6e74726f6c6c6572732f636c6f636b2d636f6e74726f6c6c65724039353664303030"
+    },
+    {
+     "offset": "0x23460",
+     "old": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+     "new": "2f736f632f636c6f636b2d636f6e74726f6c6c6572732f636c6f636b2d636f6e74726f6c6c65724039626132303030"
+    },
+    {
+     "offset": "0x23490",
+     "old": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+     "new": "2f736f632f636c6f636b2d636f6e74726f6c6c6572732f636c6f636b2d636f6e74726f6c6c65724032346630303030"
+    },
+    {
+     "offset": "0x234c0",
+     "old": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+     "new": "2f736f632f636c6f636b2d636f6e74726f6c6c6572732f636c6f636b2d636f6e74726f6c6c657240313030303030"
+    },
+    {
+     "offset": "0x234f0",
+     "old": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+     "new": "2f736f632f636c6f636b2d636f6e74726f6c6c6572732f636c6f636b2d636f6e74726f6c6c65724033643930303030"
+    },
+    {
+     "offset": "0x23520",
+     "old": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+     "new": "2f736f632f636c6f636b2d636f6e74726f6c6c6572732f636c6f636b2d636f6e74726f6c6c65724033643634303030"
+    },
+    {
+     "offset": "0x23550",
+     "old": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+     "new": "2f736f632f636c6f636b2d636f6e74726f6c6c6572732f636c6f636b2d636f6e74726f6c6c65724031663430303030"
+    },
+    {
+     "offset": "0x23580",
+     "old": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+     "new": "2f736f632f636c6f636b2d636f6e74726f6c6c6572732f636c6f636b2d636f6e74726f6c6c65724032306630303030"
+    },
+    {
+     "offset": "0x235b0",
+     "old": "000000000000000000000000000000000000000000000000",
+     "new": "2f736f632f63657374612f63657374614039353439653030"
+    },
+    {
+     "offset": "0x235d0",
+     "old": "000000000000000000000000000000000000000000000000",
+     "new": "2f736f632f63657374612f63657374614039626363303030"
+    },
+    {
+     "offset": "0x235f0",
+     "old": "000000000000000000000000000000000000000000000000",
+     "new": "2f736f632f63657374612f63657374614031643033303030"
+    },
+    {
+     "offset": "0x24418",
+     "old": "4a3801",
+     "new": "003402"
+    },
+    {
+     "offset": "0x244b0",
+     "old": "5d3b01",
+     "new": "303402"
+    },
+    {
+     "offset": "0x24548",
+     "old": "1b4601",
+     "new": "603402"
+    },
+    {
+     "offset": "0x245e0",
+     "old": "e35001",
+     "new": "903402"
+    },
+    {
+     "offset": "0x24678",
+     "old": "595301",
+     "new": "c03402"
+    },
+    {
+     "offset": "0x24710",
+     "old": "cf6701",
+     "new": "f03402"
+    },
+    {
+     "offset": "0x247a8",
+     "old": "966b01",
+     "new": "203502"
+    },
+    {
+     "offset": "0x24840",
+     "old": "126f01",
+     "new": "503502"
+    },
+    {
+     "offset": "0x248d8",
+     "old": "a86f01",
+     "new": "803502"
+    },
+    {
+     "offset": "0x3b738",
+     "old": "787401",
+     "new": "b03502"
+    },
+    {
+     "offset": "0x3b808",
+     "old": "0f7501",
+     "new": "d03502"
+    },
+    {
+     "offset": "0x3b8d8",
+     "old": "7d7501",
+     "new": "f03502"
+    }
+   ]
+  },
+  {
+   "file": "infiniti/QcomPkg/Drivers/EnvDxe/EnvDxeEnhanced.efi",
+   "from": "Device-Binaries",
+   "sha256_before": "5df63cb8ec819da7d2e817bcbf476624a61ca9362c1534edf5aac6b0e9c3658f",
+   "sha256_after": "5de2166323da8456fb81264975708ba5e109c5419739f5c5779ff8a780f7fb9b",
+   "patches": [
+    {
+     "offset": "0x625c",
+     "old": "28",
+     "new": "00"
+    },
+    {
+     "offset": "0x625e",
+     "old": "00d008715b3900010012c0035fd6",
+     "new": "8052c0035fd61f2003d51f2003d5"
+    }
+   ]
+  },
+  {
+   "file": "infiniti/QcomPkg/Drivers/OcdtDxe/OplusProject.efi",
+   "from": "Device-Binaries",
+   "sha256_before": "8823472337a4c9dc1512274a86654e7555826ee0cc85fc3c8ea2d1ac024a27d9",
+   "sha256_after": "8359864b266e21cfe03f6fa4c736ada73c0dc336a3139593489c0024960dffcf",
+   "patches": [
+    {
+     "offset": "0x1e44",
+     "old": "df07",
+     "new": "0b00"
+    },
+    {
+     "offset": "0x1e47",
+     "old": "94",
+     "new": "14"
+    }
+   ]
+  },
+  {
+   "file": "infiniti/QcomPkg/Drivers/PmicDxe/PmicDxeLa.patched.efi",
+   "from": "Device-Binaries",
+   "sha256_before": "c5efb1e1e9a2b49af6e887012e763a6dbfc0e0b910ac5ab393f97bebc9ffa952",
+   "sha256_after": "2c8bdbe50eb99d12a8b17275aeef157708ba1fadc851936fc51b28e4638e80c1",
+   "patches": [
+    {
+     "offset": "0xeb84",
+     "old": "e0010034",
+     "new": "c0781635"
+    },
+    {
+     "offset": "0x3ba9c",
+     "old": "00000000000000000000000000000000",
+     "new": "f30b40f9a0018052fd7bc2a8c0035fd6"
+    }
+   ]
+  },
+  {
+   "file": "infiniti/QcomPkg/Drivers/TzDxe/TzDxeLA.patched.efi",
+   "from": "Device-Binaries",
+   "sha256_before": "dd97fe9dba3f6b5ad1adcaf3ea38992a30f6b9856d3f7f1eb08bf10840b73735",
+   "sha256_after": "6675d1a4e9f2255f7f8f9df42d77dc7498962daf04f894b6b44d90d96e2ff330",
+   "patches": [
+    {
+     "offset": "0x210c",
+     "old": "d6050094",
+     "new": "1f2003d5"
+    }
+   ]
+  },
+  {
+   "file": "infiniti/QcomPkg/Drivers/UFSDxe/UFSDxe.efi",
+   "from": "Device-Binaries",
+   "sha256_before": "152f66114ec376bd756f1e97af6f23139480873f64c9c0400a69fe894e5941f9",
+   "sha256_after": "c1f90973dd2d514770b8ba63c873140f68b8bee11e0ab1e6b6245f0a6ac0b2dd",
+   "patches": [
+    {
+     "offset": "0x6bbc",
+     "old": "090140b9",
+     "new": "1d000014"
+    }
+   ]
+  },
+  {
+   "file": "infiniti/QcomPkg/Drivers/PmicDxe/PmicDxePandora.patched.efi",
+   "from": "pandora uefi_b: PmicDxe.efi",
+   "source_name": "infiniti/QcomPkg/Drivers/PmicDxe/PmicDxePandora.efi",
+   "sha256_before": "9c234dc89027b66c0f508d3164267a6dae951e6ea46b95aae737a8e1b612a68f",
+   "sha256_after": "11edfc157ae0b79ccdddcb41bce1d6c923af305f831794dc2e781f23f8514df2",
+   "patches": [
+    {
+     "offset": "0x42cc",
+     "old": "da6d0094",
+     "new": "e0031f2a"
+    },
+    {
+     "offset": "0x42d4",
+     "old": "f9670094",
+     "new": "e0031f2a"
+    },
+    {
+     "offset": "0x42dc",
+     "old": "66480094",
+     "new": "e0031f2a"
+    },
+    {
+     "offset": "0x1f980",
+     "old": "fd7bbea9f30b00f9",
+     "new": "e0031f2ac0035fd6"
+    }
+   ]
+  }
+ ]
+}

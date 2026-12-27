@@ -1,0 +1,17 @@
+# 编译产物和镜像：都不进仓库（苹果的文件、手机的固件和数据也不进）
+*.img
+*.fd
+*.efi
+*.apk
+*.idsig
+*.dylib
+*.dtb
+*.ipsw
+darwin-payload*.bin
+android/SwitchToIOS/build/
+mesa-build/
+
+# 系统杂项
+.DS_Store
+__pycache__/
+*.pyc

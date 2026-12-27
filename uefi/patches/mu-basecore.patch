@@ -1,0 +1,516 @@
+diff --git a/Mu_Basecore/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.c b/Mu_Basecore/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.c
+index fbbecdc..9378c27 100644
+--- a/Mu_Basecore/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.c
++++ b/Mu_Basecore/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.c
+@@ -59,7 +59,14 @@ ArmGenericTimerGetTimerFreq (
+   VOID
+   )
+ {
+-  return ArmReadCntFrq ();
++  UINTN Freq;
++
++  Freq = ArmReadCntFrq ();
++  if (!Freq) {
++    Freq = FixedPcdGet64 (PcdTimerFreqOverwrite);
++  }
++
++  return Freq;
+ }
+ 
+ UINTN
+diff --git a/Mu_Basecore/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.inf b/Mu_Basecore/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.inf
+index c37f272..0462650 100644
+--- a/Mu_Basecore/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.inf
++++ b/Mu_Basecore/ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.inf
+@@ -22,7 +22,12 @@
+ [Packages]
+   MdePkg/MdePkg.dec
+   ArmPkg/ArmPkg.dec
++  SiliciumPkg/SiliciumPkg.dec
+ 
+ [LibraryClasses]
+   ArmLib
+   BaseLib
++  PcdLib
++
++[FixedPcd]
++  gSiliciumPkgTokenSpaceGuid.PcdTimerFreqOverwrite
+diff --git a/Mu_Basecore/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.c b/Mu_Basecore/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.c
+index 893125a..4b1018b 100644
+--- a/Mu_Basecore/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.c
++++ b/Mu_Basecore/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.c
+@@ -59,7 +59,14 @@ ArmGenericTimerGetTimerFreq (
+   VOID
+   )
+ {
+-  return ArmReadCntFrq ();
++  UINTN Freq;
++
++  Freq = ArmReadCntFrq ();
++  if (!Freq) {
++    Freq = FixedPcdGet64 (PcdTimerFreqOverwrite);
++  }
++
++  return Freq;
+ }
+ 
+ UINTN
+diff --git a/Mu_Basecore/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.inf b/Mu_Basecore/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.inf
+index 89fcb71..5c29ece 100644
+--- a/Mu_Basecore/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.inf
++++ b/Mu_Basecore/ArmPkg/Library/ArmGenericTimerVirtCounterLib/ArmGenericTimerVirtCounterLib.inf
+@@ -22,7 +22,12 @@
+ [Packages]
+   MdePkg/MdePkg.dec
+   ArmPkg/ArmPkg.dec
++  SiliciumPkg/SiliciumPkg.dec
+ 
+ [LibraryClasses]
+   ArmLib
+   BaseLib
++  PcdLib
++
++[FixedPcd]
++  gSiliciumPkgTokenSpaceGuid.PcdTimerFreqOverwrite
+diff --git a/Mu_Basecore/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.c b/Mu_Basecore/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.c
+index 5bba6ea..8ad07ce 100644
+--- a/Mu_Basecore/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.c
++++ b/Mu_Basecore/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.c
+@@ -6,6 +6,8 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
+ 
+ **/
+ 
++#include <Library/UefiRuntimeServicesTableLib.h>
++
+ #include "BootManagerMenu.h"
+ 
+ EFI_HII_HANDLE  gStringPackHandle;
+@@ -344,9 +346,9 @@ IgnoreBootOption (
+   }
+ 
+   //
+-  // Ignore the hidden/inactive boot option.
++  // Ignore "UEFI Misc Device" boot options.
+   //
+-  if (((BootOption->Attributes & LOAD_OPTION_HIDDEN) != 0) || ((BootOption->Attributes & LOAD_OPTION_ACTIVE) == 0)) {
++  if (BootOption->Description != NULL && StrnCmp (BootOption->Description, L"UEFI Misc Device", 16) == 0) {
+     return TRUE;
+   }
+ 
+@@ -379,7 +381,7 @@ InitializeBootMenuData (
+   }
+ 
+   BootMenuData->TitleToken[0] = STRING_TOKEN (STR_BOOT_POPUP_MENU_TITLE_STRING);
+-  BootMenuData->PtrTokens     = AllocateZeroPool (BootOptionCount * sizeof (EFI_STRING_ID));
++  BootMenuData->PtrTokens     = AllocateZeroPool ((BootOptionCount + 2) * sizeof (EFI_STRING_ID));
+   ASSERT (BootMenuData->PtrTokens != NULL);
+ 
+   //
+@@ -399,10 +401,19 @@ InitializeBootMenuData (
+                                             );
+   }
+ 
++  //
++  // Add Power Off Option
++  //
++  BootMenuData->PtrTokens[StrIndex++] = HiiSetString (gStringPackHandle, 0, L"Power Off", NULL);
++
++  //
++  // Add Exit Option
++  //
++  BootMenuData->PtrTokens[StrIndex++] = HiiSetString (gStringPackHandle, 0, L"Exit", NULL);
++
+   BootMenuData->ItemCount    = StrIndex;
+   BootMenuData->HelpToken[0] = STRING_TOKEN (STR_BOOT_POPUP_MENU_HELP1_STRING);
+   BootMenuData->HelpToken[1] = STRING_TOKEN (STR_BOOT_POPUP_MENU_HELP2_STRING);
+-  BootMenuData->HelpToken[2] = STRING_TOKEN (STR_BOOT_POPUP_MENU_HELP3_STRING);
+   InitializeBootMenuScreen (BootMenuData);
+   BootMenuData->SelectItem = 0;
+   return EFI_SUCCESS;
+@@ -468,7 +479,7 @@ BootMenuSelectItem (
+       BootMenuData->ScrollBarControl.LastItem  = WantSelectItem;
+     }
+ 
+-    gST->ConOut->SetAttribute (gST->ConOut, EFI_WHITE | EFI_BACKGROUND_BLUE);
++    gST->ConOut->SetAttribute (gST->ConOut, EFI_WHITE | EFI_BACKGROUND_BLACK);
+     FirstItem   = BootMenuData->ScrollBarControl.FirstItem;
+     LastItem    = BootMenuData->ScrollBarControl.LastItem;
+     TopShadeNum = 0;
+@@ -539,7 +550,7 @@ BootMenuSelectItem (
+   //
+   FirstItem = BootMenuData->ScrollBarControl.FirstItem;
+   if ((WantSelectItem != BootMenuData->SelectItem) && !RePaintItems) {
+-    gST->ConOut->SetAttribute (gST->ConOut, EFI_WHITE | EFI_BACKGROUND_BLUE);
++    gST->ConOut->SetAttribute (gST->ConOut, EFI_WHITE | EFI_BACKGROUND_BLACK);
+     String   = HiiGetString (gStringPackHandle, BootMenuData->PtrTokens[BootMenuData->SelectItem], NULL);
+     PrintCol = StartCol  + 1;
+     PrintRow = StartRow + 3 + BootMenuData->SelectItem - FirstItem;
+@@ -550,7 +561,7 @@ BootMenuSelectItem (
+   //
+   // Print want to select item
+   //
+-  gST->ConOut->SetAttribute (gST->ConOut, EFI_WHITE | EFI_BACKGROUND_BLACK);
++  gST->ConOut->SetAttribute (gST->ConOut, EFI_BLACK | EFI_BACKGROUND_LIGHTGRAY);
+   String   = HiiGetString (gStringPackHandle, BootMenuData->PtrTokens[WantSelectItem], NULL);
+   PrintCol = StartCol  + 1;
+   PrintRow = StartRow + TITLE_TOKEN_COUNT + 2 + WantSelectItem - FirstItem;
+@@ -589,7 +600,7 @@ DrawBootPopupMenu (
+   gST->ConOut->ClearScreen (gST->ConOut);
+ 
+   SavedAttribute = gST->ConOut->Mode->Attribute;
+-  gST->ConOut->SetAttribute (gST->ConOut, EFI_WHITE | EFI_BACKGROUND_BLUE);
++  gST->ConOut->SetAttribute (gST->ConOut, EFI_WHITE | EFI_BACKGROUND_BLACK);
+   Width              = BootMenuData->MenuScreen.Width;
+   StartCol           = BootMenuData->MenuScreen.StartCol;
+   StartRow           = BootMenuData->MenuScreen.StartRow;
+@@ -754,6 +765,16 @@ BootFromSelectOption (
+       break;
+     }
+   }
++
++  // Power Off
++  if (SelectItem == ItemNum) {
++    gRT->ResetSystem (EfiResetShutdown, EFI_SUCCESS, 0, NULL);
++  }
++
++  // Exit
++  if (SelectItem == ItemNum + 1) {
++    gBS->Exit (gImageHandle, EFI_SUCCESS, 0, NULL);
++  }
+ }
+ 
+ /**
+diff --git a/Mu_Basecore/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.h b/Mu_Basecore/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.h
+index 697a44a..8b45ad1 100644
+--- a/Mu_Basecore/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.h
++++ b/Mu_Basecore/MdeModulePkg/Application/BootManagerMenuApp/BootManagerMenu.h
+@@ -22,7 +22,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
+ #include <Protocol/BootLogo.h>
+ 
+ #define TITLE_TOKEN_COUNT  1
+-#define HELP_TOKEN_COUNT   3
++#define HELP_TOKEN_COUNT   2
+ 
+ typedef struct _BOOT_MENU_SCREEN {
+   UINTN    StartCol;
+diff --git a/Mu_Basecore/MdeModulePkg/Bus/Usb/UsbBusDxe/UsbBus.h b/Mu_Basecore/MdeModulePkg/Bus/Usb/UsbBusDxe/UsbBus.h
+index d775ca1..e229b16 100644
+--- a/Mu_Basecore/MdeModulePkg/Bus/Usb/UsbBusDxe/UsbBus.h
++++ b/Mu_Basecore/MdeModulePkg/Bus/Usb/UsbBusDxe/UsbBus.h
+@@ -133,10 +133,10 @@ typedef struct _USB_HUB_API    USB_HUB_API;
+ #define USB_CLEAR_FEATURE_REQUEST_TIMEOUT  10
+ 
+ //
+-// Bus raises TPL to TPL_NOTIFY to serialize all its operations
++// Bus raises TPL to TPL_CALLBACK to serialize all its operations
+ // to protect shared data structures.
+ //
+-#define  USB_BUS_TPL  TPL_NOTIFY
++#define  USB_BUS_TPL  TPL_CALLBACK
+ 
+ #define  USB_INTERFACE_SIGNATURE  SIGNATURE_32 ('U', 'S', 'B', 'I')
+ #define  USB_BUS_SIGNATURE        SIGNATURE_32 ('U', 'S', 'B', 'B')
+diff --git a/Mu_Basecore/MdeModulePkg/Universal/ResetSystemRuntimeDxe/ResetSystem.c b/Mu_Basecore/MdeModulePkg/Universal/ResetSystemRuntimeDxe/ResetSystem.c
+index 72bb1d2..919a309 100644
+--- a/Mu_Basecore/MdeModulePkg/Universal/ResetSystemRuntimeDxe/ResetSystem.c
++++ b/Mu_Basecore/MdeModulePkg/Universal/ResetSystemRuntimeDxe/ResetSystem.c
+@@ -245,6 +245,32 @@ RuntimeServiceResetSystem (
+   }
+ 
+   mResetNotifyDepth++;
++
++  //
++  // pandora bring-up: show who asked for the reset and keep the screen for 60 s
++  // (the phone is photographed; a reset ~40 s after boot had no dump on screen).
++  //
++  if (!EfiAtRuntime () && (mResetNotifyDepth == 1)) {
++    UINT64  Freq;
++    UINT64  Start;
++    UINT64  Now;
++
++    DEBUG ((
++      DEBUG_ERROR,
++      "\nResetSystem: type=%d status=%r caller=%p data=%a\n",
++      ResetType,
++      ResetStatus,
++      RETURN_ADDRESS (0),
++      ((ResetData != NULL) && (DataSize != 0)) ? "yes" : "none"
++      ));
++    DEBUG ((DEBUG_ERROR, "ResetSystem: waiting 60s before reset...\n"));
++    __asm__ __volatile__ ("mrs %0, cntfrq_el0" : "=r" (Freq));
++    __asm__ __volatile__ ("mrs %0, cntpct_el0" : "=r" (Start));
++    do {
++      __asm__ __volatile__ ("mrs %0, cntpct_el0" : "=r" (Now));
++    } while (Now - Start < Freq * 60);
++  }
++
+   DEBUG ((
+     DEBUG_INFO,
+     "DXE ResetSystem2: ResetType %s, Call Depth = %d.\n",
+diff --git a/Mu_Basecore/SecurityPkg/Library/AuthVariableLib/AuthService.c b/Mu_Basecore/SecurityPkg/Library/AuthVariableLib/AuthService.c
+index c60bb81..3a333a1 100644
+--- a/Mu_Basecore/SecurityPkg/Library/AuthVariableLib/AuthService.c
++++ b/Mu_Basecore/SecurityPkg/Library/AuthVariableLib/AuthService.c
+@@ -29,6 +29,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
+ 
+ #include <Protocol/VariablePolicy.h>
+ #include <Library/VariablePolicyLib.h>
++#include <Library/UefiRuntimeLib.h>
+ 
+ #define SHA_DIGEST_SIZE_MAX  SHA512_DIGEST_SIZE
+ 
+@@ -2632,6 +2633,10 @@ VerifyTimeBasedPayloadAndUpdate (
+   AUTH_VARIABLE_INFO             OrgVariableInfo;
+   BOOLEAN                        IsDel;
+ 
++  if (EfiAtRuntime ()) {
++    return EFI_WRITE_PROTECTED;
++  }
++
+   ZeroMem (&OrgVariableInfo, sizeof (OrgVariableInfo));
+   FindStatus = mAuthVarLibContextIn->FindVariable (
+                                        VariableName,
+diff --git a/Mu_Basecore/SecurityPkg/Library/AuthVariableLib/AuthVariableLib.inf b/Mu_Basecore/SecurityPkg/Library/AuthVariableLib/AuthVariableLib.inf
+index 1c8421c..0ee7f6a 100644
+--- a/Mu_Basecore/SecurityPkg/Library/AuthVariableLib/AuthVariableLib.inf
++++ b/Mu_Basecore/SecurityPkg/Library/AuthVariableLib/AuthVariableLib.inf
+@@ -45,6 +45,7 @@
+   VariablePolicyLib
+   CryptoIndicatorRegistrationLib  # MU_CHANGE
+   EcitEncodingLib  # MU_CHANGE
++  UefiRuntimeLib
+ 
+ # MU_CHANGE [BEGIN] - TCBZ2506
+ [FeaturePcd]
+diff --git a/Mu_Basecore/UefiCpuPkg/Library/CpuExceptionHandlerLib/AArch64/CpuExceptionHandlerLib.c b/Mu_Basecore/UefiCpuPkg/Library/CpuExceptionHandlerLib/AArch64/CpuExceptionHandlerLib.c
+index 9116ba9..63b9fc4 100644
+--- a/Mu_Basecore/UefiCpuPkg/Library/CpuExceptionHandlerLib/AArch64/CpuExceptionHandlerLib.c
++++ b/Mu_Basecore/UefiCpuPkg/Library/CpuExceptionHandlerLib/AArch64/CpuExceptionHandlerLib.c
+@@ -12,11 +12,14 @@
+ #include <Uefi.h>
+ #include <Library/ArmLib.h>
+ #include <Library/BaseLib.h>
++#include <Library/BaseMemoryLib.h>
++#include <Library/ArmSmcLib.h>
+ #include <Library/CpuExceptionHandlerLib.h>
+ #include <Library/DebugLib.h>
+ #include <Library/PeCoffGetEntryPointLib.h>
+ #include <Library/PrintLib.h>
+ #include <Library/SerialPortLib.h>
++#include <Library/UefiRuntimeServicesTableLib.h>
+ #include <Protocol/DebugSupport.h>
+ 
+ #include <CpuExceptionHelpers.h>
+@@ -243,6 +246,61 @@ ArchVectorConfig (
+   return EFI_SUCCESS;
+ }
+ 
++//
++// pandora bring-up: after ABL some SPMI channels of the PMIC arbiter are no
++// longer the HLOS's, and any access to them is a synchronous external abort.
++// For an abort on a plain load/store inside the PMIC arbiter window, skip the
++// instruction (a load reads all ones, which the SPMI driver takes as a failed
++// transaction) instead of halting the whole firmware. ESR.ISV is 0 for these
++// aborts, so the instruction itself is decoded.
++//
++#define PMIC_ARB_START  0x0C400000ULL
++#define PMIC_ARB_END    0x0CD00000ULL
++
++STATIC UINTN  mPmicArbAbortCount;
++
++STATIC
++BOOLEAN
++SkipPmicArbAbort (
++  IN OUT EFI_SYSTEM_CONTEXT_AARCH64  *Ctx
++  )
++{
++  UINT32  Insn;
++  UINT32  Rt;
++  UINT32  Size;
++  BOOLEAN IsLoad;
++
++  if ((((Ctx->ESR >> 26) & 0x3F) != 0x25) || ((Ctx->ESR & 0x3F) != 0x10) ||
++      (Ctx->FAR < PMIC_ARB_START) || (Ctx->FAR >= PMIC_ARB_END))
++  {
++    return FALSE;
++  }
++
++  Insn = *(UINT32 *)(UINTN)Ctx->ELR;
++  // LDR/STR (unsigned immediate), (register offset), LDUR/STUR: no writeback, GPR only
++  if (((Insn & 0x3F000000) != 0x39000000) &&
++      ((Insn & 0x3F200C00) != 0x38200800) &&
++      ((Insn & 0x3F200C00) != 0x38000000))
++  {
++    return FALSE;
++  }
++
++  Rt     = Insn & 0x1F;
++  Size   = Insn >> 30;
++  IsLoad = ((Insn >> 22) & 0x3) != 0;
++  // size 3 + opc 2 is PRFM: nothing to load
++  if (IsLoad && (Rt != 31) && !((Size == 3) && (((Insn >> 22) & 0x3) == 2))) {
++    (&Ctx->X0)[Rt] = (Size == 3) ? MAX_UINT64 : ((1ULL << (8 << Size)) - 1);
++  }
++
++  if (mPmicArbAbortCount++ < 16) {
++    DEBUG ((DEBUG_ERROR, "SPMI abort skipped: %a FAR=%lx ELR=%lx\n", IsLoad ? "read" : "write", Ctx->FAR, Ctx->ELR));
++  }
++
++  Ctx->ELR += 4;
++  return TRUE;
++}
++
+ /**
+   Common C-level exception handler dispatched from ASM exception entry points.
+   Invokes a registered handler for the given ExceptionType if one exists,
+@@ -258,6 +316,12 @@ CommonCExceptionHandler (
+   IN OUT EFI_SYSTEM_CONTEXT  SystemContext
+   )
+ {
++  if ((ExceptionType == EXCEPT_AARCH64_SYNCHRONOUS_EXCEPTIONS) &&
++      SkipPmicArbAbort (SystemContext.SystemContextAArch64))
++  {
++    return;
++  }
++
+   if ((UINTN)ExceptionType <= mMaxExceptionNumber) {
+     if (mExceptionHandlers[ExceptionType] != NULL) {
+       mExceptionHandlers[ExceptionType](ExceptionType, SystemContext);
+@@ -294,7 +358,9 @@ DumpCpuContext (
+   CHAR8   Buffer[MAX_PRINT_CHARS];
+   CHAR16  UnicodeBuffer[MAX_PRINT_CHARS];
+   UINTN   CharCount;
++#if 0  // pandora: stack dump disabled
+   INT32   Offset;
++#endif
+ 
+   if (mRecursiveException) {
+     STATIC CHAR8 CONST  Message[] = "\nRecursive exception occurred while dumping the CPU state\n";
+@@ -365,6 +431,7 @@ DumpCpuContext (
+       }
+     }
+ 
++#if 0  // pandora: skip the long full-path listing, keep the PC chain
+     PrevPdb = Pdb = GetImageName (SystemContext.SystemContextAArch64->ELR, &ImageBase, &PeCoffSizeOfHeader);
+     if (Pdb != NULL) {
+       DEBUG ((DEBUG_ERROR, "\n[ 0] %a\n", Pdb));
+@@ -378,19 +445,22 @@ DumpCpuContext (
+         PrevPdb = Pdb;
+       }
+     }
++#endif
+   }
+-
+   DEBUG_CODE_END ();
+ 
+   DEBUG ((DEBUG_ERROR, "\n  X0 0x%016lx   X1 0x%016lx   X2 0x%016lx   X3 0x%016lx\n", SystemContext.SystemContextAArch64->X0, SystemContext.SystemContextAArch64->X1, SystemContext.SystemContextAArch64->X2, SystemContext.SystemContextAArch64->X3));
+   DEBUG ((DEBUG_ERROR, "  X4 0x%016lx   X5 0x%016lx   X6 0x%016lx   X7 0x%016lx\n", SystemContext.SystemContextAArch64->X4, SystemContext.SystemContextAArch64->X5, SystemContext.SystemContextAArch64->X6, SystemContext.SystemContextAArch64->X7));
++#if 0  // pandora: compact dump, keep X0-X7 only
+   DEBUG ((DEBUG_ERROR, "  X8 0x%016lx   X9 0x%016lx  X10 0x%016lx  X11 0x%016lx\n", SystemContext.SystemContextAArch64->X8, SystemContext.SystemContextAArch64->X9, SystemContext.SystemContextAArch64->X10, SystemContext.SystemContextAArch64->X11));
+   DEBUG ((DEBUG_ERROR, " X12 0x%016lx  X13 0x%016lx  X14 0x%016lx  X15 0x%016lx\n", SystemContext.SystemContextAArch64->X12, SystemContext.SystemContextAArch64->X13, SystemContext.SystemContextAArch64->X14, SystemContext.SystemContextAArch64->X15));
+   DEBUG ((DEBUG_ERROR, " X16 0x%016lx  X17 0x%016lx  X18 0x%016lx  X19 0x%016lx\n", SystemContext.SystemContextAArch64->X16, SystemContext.SystemContextAArch64->X17, SystemContext.SystemContextAArch64->X18, SystemContext.SystemContextAArch64->X19));
+   DEBUG ((DEBUG_ERROR, " X20 0x%016lx  X21 0x%016lx  X22 0x%016lx  X23 0x%016lx\n", SystemContext.SystemContextAArch64->X20, SystemContext.SystemContextAArch64->X21, SystemContext.SystemContextAArch64->X22, SystemContext.SystemContextAArch64->X23));
+   DEBUG ((DEBUG_ERROR, " X24 0x%016lx  X25 0x%016lx  X26 0x%016lx  X27 0x%016lx\n", SystemContext.SystemContextAArch64->X24, SystemContext.SystemContextAArch64->X25, SystemContext.SystemContextAArch64->X26, SystemContext.SystemContextAArch64->X27));
+   DEBUG ((DEBUG_ERROR, " X28 0x%016lx   FP 0x%016lx   LR 0x%016lx  \n", SystemContext.SystemContextAArch64->X28, SystemContext.SystemContextAArch64->FP, SystemContext.SystemContextAArch64->LR));
++#endif
+ 
++#if 0  // pandora: no vector dump
+   /* We save these as 128bit numbers, but have to print them as two 64bit numbers,
+      so swap the 64bit words to correctly represent a 128bit number.  */
+   DEBUG ((DEBUG_ERROR, "\n  V0 0x%016lx %016lx   V1 0x%016lx %016lx\n", SystemContext.SystemContextAArch64->V0[1], SystemContext.SystemContextAArch64->V0[0], SystemContext.SystemContextAArch64->V1[1], SystemContext.SystemContextAArch64->V1[0]));
+@@ -409,6 +479,7 @@ DumpCpuContext (
+   DEBUG ((DEBUG_ERROR, " V26 0x%016lx %016lx  V27 0x%016lx %016lx\n", SystemContext.SystemContextAArch64->V26[1], SystemContext.SystemContextAArch64->V26[0], SystemContext.SystemContextAArch64->V27[1], SystemContext.SystemContextAArch64->V27[0]));
+   DEBUG ((DEBUG_ERROR, " V28 0x%016lx %016lx  V29 0x%016lx %016lx\n", SystemContext.SystemContextAArch64->V28[1], SystemContext.SystemContextAArch64->V28[0], SystemContext.SystemContextAArch64->V29[1], SystemContext.SystemContextAArch64->V29[0]));
+   DEBUG ((DEBUG_ERROR, " V30 0x%016lx %016lx  V31 0x%016lx %016lx\n", SystemContext.SystemContextAArch64->V30[1], SystemContext.SystemContextAArch64->V30[0], SystemContext.SystemContextAArch64->V31[1], SystemContext.SystemContextAArch64->V31[0]));
++#endif
+ 
+   DEBUG ((DEBUG_ERROR, "\n  SP 0x%016lx  ELR 0x%016lx  SPSR 0x%08lx  FPSR 0x%08lx\n ESR 0x%08lx          FAR 0x%016lx\n", SystemContext.SystemContextAArch64->SP, SystemContext.SystemContextAArch64->ELR, SystemContext.SystemContextAArch64->SPSR, SystemContext.SystemContextAArch64->FPSR, SystemContext.SystemContextAArch64->ESR, SystemContext.SystemContextAArch64->FAR));
+ 
+@@ -416,6 +487,7 @@ DumpCpuContext (
+ 
+   DescribeExceptionSyndrome (SystemContext.SystemContextAArch64->ESR);
+ 
++#if 0  // pandora: no stack dump
+   DEBUG ((DEBUG_ERROR, "\nStack dump:\n"));
+   for (Offset = -256; Offset < 256; Offset += 32) {
+     DEBUG ((
+@@ -429,12 +501,58 @@ DumpCpuContext (
+       *(UINT64 *)(SystemContext.SystemContextAArch64->SP + Offset + 24)
+       ));
+   }
++#endif
+ 
+   // Attempt to print that we had a synchronous exception to ConOut.  We do
+   // this after the serial logging as ConOut's logging is more complex and we
+   // aren't guaranteed to succeed.
++  // HakiOS pandora: repeat the faulting image name at the bottom of the dump,
++  // because the long register dump scrolls the PC line off the screen.
++  DEBUG_CODE_BEGIN ();
++  {
++    CHAR8  *Pdb;
++    UINTN  ImageBase;
++    UINTN  PeCoffSizeOfHeader;
++
++    Pdb = GetImageName (SystemContext.SystemContextAArch64->ELR, &ImageBase, &PeCoffSizeOfHeader);
++    if (Pdb != NULL) {
++      DEBUG ((DEBUG_ERROR, "\nFAULTIMAGE: %a base 0x%lx off 0x%lx\n", BaseName (Pdb), ImageBase, SystemContext.SystemContextAArch64->ELR - ImageBase));
++    } else {
++      DEBUG ((DEBUG_ERROR, "\nFAULTIMAGE: unknown ELR 0x%lx\n", SystemContext.SystemContextAArch64->ELR));
++    }
++
++    Pdb = GetImageName (SystemContext.SystemContextAArch64->LR, &ImageBase, &PeCoffSizeOfHeader);
++    if (Pdb != NULL) {
++      DEBUG ((DEBUG_ERROR, "FAULTIMAGE: LR in %a base 0x%lx off 0x%lx\n", BaseName (Pdb), ImageBase, SystemContext.SystemContextAArch64->LR - ImageBase));
++    }
++  }
++  DEBUG_CODE_END ();
++
+   LogToConsole (UnicodeBuffer);
+ 
++  // HakiOS pandora: after the dump has been shown, wait 60 s (ARM generic
++  // counter) then PSCI SYSTEM_RESET so there is time to photograph the screen.
++  {
++    UINT64  Freq;
++    UINT64  Start;
++    UINT64  Now;
++
++    DEBUG ((DEBUG_ERROR, "\nRebooting after exception dump in 60s...\n"));
++    __asm__ __volatile__ ("mrs %0, cntfrq_el0" : "=r" (Freq));
++    __asm__ __volatile__ ("mrs %0, cntpct_el0" : "=r" (Start));
++    do {
++      __asm__ __volatile__ ("mrs %0, cntpct_el0" : "=r" (Now));
++    } while (Now - Start < Freq * 60);
++
++    {
++      ARM_SMC_ARGS  SmcArgs;
++
++      ZeroMem (&SmcArgs, sizeof (SmcArgs));
++      SmcArgs.Arg0 = 0x84000009;   // PSCI SYSTEM_RESET (smc conduit per pandora DT)
++      ArmCallSmc (&SmcArgs);
++    }
++  }
++
+   ASSERT (FALSE);
+   CpuDeadLoop ();
+ }
+diff --git a/Mu_Basecore/UefiCpuPkg/Library/CpuExceptionHandlerLib/DxeCpuExceptionHandlerLib.inf b/Mu_Basecore/UefiCpuPkg/Library/CpuExceptionHandlerLib/DxeCpuExceptionHandlerLib.inf
+index 2aaf921..9a75e00 100644
+--- a/Mu_Basecore/UefiCpuPkg/Library/CpuExceptionHandlerLib/DxeCpuExceptionHandlerLib.inf
++++ b/Mu_Basecore/UefiCpuPkg/Library/CpuExceptionHandlerLib/DxeCpuExceptionHandlerLib.inf
+@@ -79,6 +79,8 @@
+   UefiCpuPkg/UefiCpuPkg.dec
+ 
+ [LibraryClasses.common]
++  ArmSmcLib
++  BaseMemoryLib
+   BaseLib
+   DebugLib
+   MemoryAllocationLib
+@@ -87,6 +89,7 @@
+   SerialPortLib
+   SynchronizationLib
+   UefiLib
++  UefiRuntimeServicesTableLib
+   DxeMemoryProtectionHobLib ## MU_CHANGE Use Memory Protection Hob
+ 
+ [LibraryClasses.Ia32, LibraryClasses.X64]

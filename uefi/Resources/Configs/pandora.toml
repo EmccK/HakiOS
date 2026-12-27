@@ -1,0 +1,37 @@
+#
+# Device Status
+#
+[status]
+model_count = 1
+
+#
+# Boot Shim Configs
+#
+[boot_shim]
+requires_kernel_header = true
+payload_base = 0xCA050000
+
+#
+# UEFI FD Configs
+#
+[uefi_fd]
+base = 0xA7100000
+size = 0x300000
+
+#
+# Android Boot Image Kernel Configs
+#
+[boot_image_kernel]
+kernel_compression = "gzip"
+append_dtb         = true
+
+#
+# Android Boot Image Configs
+#
+[boot_image]
+# Inherited from the myron SM8850 package (not yet verified on Xiaomi 17 Pro):
+# that ABL class loads init_boot's generic ramdisk for header v4, so the payload
+# needs header v0. Revisit once the on-device boot chain is tested.
+header_version = 0
+os_version = "16.0.0"
+os_patch_level = "2026-06"
